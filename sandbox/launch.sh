@@ -268,8 +268,15 @@ CUDA_ENV=()
 "${DOCKER[@]}" rm -f "$NAME" >/dev/null 2>&1 || true
 # Go is mounted inside the shared prefix ($SHARED/go): the link step is what puts it at /usr/local/go,
 # the same way the host links it, and the same way a toolkit installed into the prefix is found.
+AMD_RENDER=""
+for n in /sys/class/drm/renderD*; do
+    if [ "$(cat "$n/device/vendor" 2>/dev/null)" = "0x1002" ]; then AMD_RENDER="/dev/dri/$(basename "$n")"; break; fi
+done
+DRI_ARGS=()
+if [ -n "$AMD_RENDER" ]; then DRI_ARGS=(-e "DRINODE=$AMD_RENDER"); fi
 "${DOCKER[@]}" run -d --name "$NAME" \
   --hostname "$NAME" \
+  "${DRI_ARGS[@]}" \
   -e PUID=1000 -e PGID=1000 -e TZ="$(cat /etc/timezone 2>/dev/null || echo UTC)" \
   -e CUSTOM_USER=dev -e PASSWORD="$PASS" \
   -e PATH="/data/cache/usrlocal/bin:/data/cache/usrlocal/usr/bin:/usr/local/cuda/bin:/data/cache/platform-tools:/data/cache/venvs/ml/bin:/lsiopy/bin:/data/cache/bin:/data/cache/google-cloud-sdk/bin:/data/cache/npm-global/bin:/usr/local/go/bin:/data/cache/bin:/data/cache/cargo/bin:/data/cache/node/current/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
