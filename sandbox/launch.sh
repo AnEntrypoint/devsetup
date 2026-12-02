@@ -273,6 +273,7 @@ for n in /sys/class/drm/renderD*; do
     if [ "$(cat "$n/device/vendor" 2>/dev/null)" = "0x1002" ]; then AMD_RENDER="/dev/dri/$(basename "$n")"; break; fi
 done
 DRI_ARGS=(--device /dev/dri -e VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/radeon_icd.json -e PLAYWRITER_WEBGPU=1 -e PLAYWRITER_BROWSER_PATH=/usr/local/bin/chrome)
+DRI_ARGS+=(-e PLAYWRITER_CHROMIUM_ARGS='["--enable-unsafe-webgpu","--enable-features=Vulkan"]')
 if [ -n "$AMD_RENDER" ]; then DRI_ARGS+=(-e "DRINODE=$AMD_RENDER" --group-add "$(stat -c %g "$AMD_RENDER")"); fi
 "${DOCKER[@]}" run -d --name "$NAME" \
   --hostname "$NAME" \
